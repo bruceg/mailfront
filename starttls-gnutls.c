@@ -172,6 +172,23 @@ static void set_tlsparams(void)
   session_setstr("tls_keyex", keyex);
   session_setstr("tls_cipher", cipher);
   session_setstr("tls_mac", mac);
+
+  session_setnum("tls_state", 1); /* fixes TLS_IMMEDIATE mode */
+
+#ifdef GNUTLS_VERSION_NUMBER
+#if GNUTLS_VERSION_NUMBER >= 0x030704
+  const char* ciphersuite = gnutls_ciphersuite_get(gsession);
+  if (ciphersuite != NULL)
+    session_setstr("tls_ciphersuite", ciphersuite);
+
+  gnutls_group_t group = gnutls_group_get(gsession);
+  if (group != GNUTLS_GROUP_INVALID) {
+    const char* group_name = gnutls_group_get_name(group);
+    if (group_name != NULL)
+      session_setstr("tls_group", group_name);
+  }
+#endif
+#endif
 }
 
 int starttls_start(void)
