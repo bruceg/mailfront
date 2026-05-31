@@ -92,6 +92,7 @@ static struct cdb* open_cdb(const str* filename)
   struct cdb* c;
   if ((c = malloc(sizeof *c)) == 0) return 0;
   fd = open(filename->s, O_RDONLY);
+  if (fd == -1) { free(c); return NULL; }
   cdb_init(c, fd);
   if (!dict_add(&cdb_files, filename, c)) return 0;
   return c;
@@ -149,7 +150,7 @@ static int try_load(struct pattern* pattern)
 {
   if (extract_filename(&pattern->pattern)) {
     if (is_cdb(&filename))
-      return (pattern->cdb = open_cdb(&filename)) != 0;
+      pattern->cdb = open_cdb(&filename); /* missing CDBs are silently ignored */
     else 
       return (pattern->file = load_text(&filename)) != 0;
   }
@@ -319,12 +320,12 @@ static int matches(const struct pattern* pattern,
     if (pattern->pattern.s[2] == '@') {
       result = (atdomain->len == 0)
 	? 0
-	: cdb_find(pattern->cdb, atdomain->s+1, atdomain->len-1) != 0;
+	: cdb_find(pattern->cdb, atdomain->s+1, atdomain->len-1) > 0;
     }
     else {
-      result = (cdb_find(pattern->cdb, addr->s, addr->len) != 0) ?
+      result = (cdb_find(pattern->cdb, addr->s, addr->len) > 0) ?
 	1 :
-	cdb_find(pattern->cdb, atdomain->s, atdomain->len) != 0;
+	cdb_find(pattern->cdb, atdomain->s, atdomain->len) > 0;
     }
   }
   else if (pattern->file != 0) {
